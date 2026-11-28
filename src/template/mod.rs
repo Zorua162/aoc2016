@@ -18,11 +18,10 @@ pub const ANSI_RESET: &str = "\x1b[0m";
 /// Helper function that reads a text file to a string.
 #[must_use]
 pub fn read_file(folder: &str, day: Day, ext: Option<&str>) -> String {
-    let file_path;
-    match ext {
-        Some(file_extension) => file_path = format!("{day}-{file_extension}.txt"),
-        None => file_path = format!("{day}.txt"),
-    }
+    let file_path = match ext {
+        Some(file_extension) => format!("{day}-{file_extension}.txt"),
+        None => format!("{day}.txt"),
+    };
     let cwd = env::current_dir().unwrap();
     let filepath = cwd.join("data").join(folder).join(file_path);
     let f = fs::read_to_string(filepath);

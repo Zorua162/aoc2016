@@ -14,24 +14,19 @@ impl Location {
 
     fn update_location(&mut self, change: Change) -> Vec<Location> {
         self.facing = change.new_facing.clone();
-        let new_visited = get_new_visited(self, &change);
-        new_visited
+        get_new_visited(self, &change)
     }
 }
 
 fn get_new_visited(location: &mut Location, change: &Change) -> Vec<Location> {
     let mut new_visited: Vec<Location> = vec![];
 
-    let old;
-    let new;
     // Its only possible for one of x or y to be changed at once
-    if change.delta_x != 0 {
-        old = location.x;
-        new = location.x + change.delta_x;
+    let (old, new) = if change.delta_x != 0 {
+        (location.x, location.x + change.delta_x)
     } else {
-        old = location.y;
-        new = location.y + change.delta_y;
-    }
+        (location.y, location.y + change.delta_y)
+    };
 
     let steps = get_steps(old, new, &location.facing);
     for i in steps {
@@ -198,7 +193,7 @@ fn check_already_visited<'a>(
             }
         }
     }
-    return None;
+    None
 }
 
 #[cfg(test)]
