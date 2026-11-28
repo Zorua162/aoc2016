@@ -1,6 +1,6 @@
 advent_of_code::solution!(1);
 
-#[derive(PartialEq, Debug)]
+#[derive(PartialEq, Debug, Clone)]
 struct Location {
     x: i64,
     y: i64,
@@ -11,9 +11,59 @@ impl Location {
     fn distance(&self) -> i64 {
         self.x.abs() + self.y.abs()
     }
+
+    fn update_location(&mut self, change: Change) -> Vec<Location> {
+        self.facing = change.new_facing.clone();
+        let new_visited = get_new_visited(self, &change);
+        new_visited
+    }
 }
 
-#[derive(PartialEq, Debug)]
+fn get_new_visited(location: &mut Location, change: &Change) -> Vec<Location> {
+    let mut new_visited: Vec<Location> = vec![];
+
+    let old;
+    let new;
+    // Its only possible for one of x or y to be changed at once
+    if change.delta_x != 0 {
+        old = location.x;
+        new = location.x + change.delta_x;
+    } else {
+        old = location.y;
+        new = location.y + change.delta_y;
+    }
+
+    let steps = get_steps(old, new, &location.facing);
+    for i in steps {
+        if change.delta_x != 0 {
+            location.x = i;
+            dbg!(location.x);
+        } else {
+            location.y = i;
+            dbg!(location.y);
+        }
+
+        new_visited.push(location.clone())
+    }
+    dbg!(location);
+    new_visited
+}
+
+fn get_steps(old: i64, new: i64, facing: &Facing) -> Vec<i64> {
+    use Facing::*;
+    dbg!(facing);
+    dbg!(old);
+    dbg!(new);
+    match facing {
+        North => (old + 1..=new).collect(),
+        East => (old + 1..=new).collect(),
+        South => (new..old).rev().collect(),
+        // old = 8, new = 4
+        West => (new..old).rev().collect(),
+    }
+}
+
+#[derive(PartialEq, Debug, Clone)]
 enum Facing {
     North,
     East,
@@ -70,7 +120,6 @@ impl Change {
 }
 
 pub fn part_one(input: &str) -> Option<i64> {
-    print!("{}", input);
     let parsed = parse_input(input);
     let mut location = Location {
         x: 0,
@@ -79,10 +128,11 @@ pub fn part_one(input: &str) -> Option<i64> {
     };
 
     for step in parsed {
+        dbg!(step);
         let change = parse_change(&location.facing, step);
-        location = update_location(location, change)
+        location.update_location(change);
+        dbg!(&location);
     }
-    dbg!(&location);
     Some(location.distance())
 }
 
@@ -109,15 +159,46 @@ fn parse_value(input_move: &str) -> i64 {
     }
 }
 
-fn update_location(mut location: Location, change: Change) -> Location {
-    location.x += change.delta_x;
-    location.y += change.delta_y;
-    location.facing = change.new_facing;
-    location
+pub fn part_two(input: &str) -> Option<i64> {
+    let parsed = parse_input(input);
+    let mut location = Location {
+        x: 0,
+        y: 0,
+        facing: Facing::North,
+    };
+
+    let mut visited: Vec<Location> = vec![];
+
+    for step in parsed {
+        dbg!(step);
+        let change = parse_change(&location.facing, step);
+        let new_visited = location.update_location(change);
+
+        // Check if this location is already in visited
+        if let Some(cross_location) = check_already_visited(&new_visited, &visited) {
+            return Some(cross_location.distance());
+        }
+
+        visited.extend(new_visited);
+    }
+    dbg!(visited);
+
+    None
 }
 
-pub fn part_two(_input: &str) -> Option<u64> {
-    None
+fn check_already_visited<'a>(
+    new_visited: &'a Vec<Location>,
+    visited: &'a Vec<Location>,
+) -> Option<&'a Location> {
+    // Ew double nested
+    for location in new_visited {
+        for visited_location in visited {
+            if visited_location.x == location.x && visited_location.y == location.y {
+                return Some(location);
+            }
+        }
+    }
+    return None;
 }
 
 #[cfg(test)]
@@ -125,7 +206,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn test_part_ex1() {
+    fn test_part_one_ex1() {
         let result = part_one("R2, L3");
         assert_eq!(result, Some(5));
     }
