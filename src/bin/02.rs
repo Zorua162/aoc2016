@@ -1,5 +1,3 @@
-use std::collections::HashMap;
-
 advent_of_code::solution!(2);
 
 #[derive(Debug, Clone, Copy)]
@@ -9,60 +7,8 @@ struct KeypadPosition {
 }
 
 impl KeypadPosition {
-    fn move_position(&mut self, instruction: char) {
-        match instruction {
-            'U' => {
-                if self.y > 0 {
-                    self.y -= 1
-                }
-            }
-            'D' => {
-                if self.y < 2 {
-                    self.y += 1
-                }
-            }
-            'L' => {
-                if self.x > 0 {
-                    self.x -= 1
-                }
-            }
-            'R' => {
-                if self.x < 2 {
-                    self.x += 1
-                }
-            }
-            x => panic!("Unknown char was provided {}", x),
-        }
-    }
-
-    fn get_value(&self) -> &str {
-        let row_one: HashMap<u32, &str> = HashMap::from([(0, "1"), (1, "2"), (2, "3")]);
-        let row_two: HashMap<u32, &str> = HashMap::from([(0, "4"), (1, "5"), (2, "6")]);
-        let row_three: HashMap<u32, &str> = HashMap::from([(0, "7"), (1, "8"), (2, "9")]);
-
-        let key_map: HashMap<u32, HashMap<u32, &str>> =
-            HashMap::from([(0, row_one), (1, row_two), (2, row_three)]);
-
-        let row = key_map.get(&self.y);
-
-        let out_option = match row {
-            Some(map) => map.get(&self.x),
-            None => panic!("Could not find row map location"),
-        };
-
-        match out_option {
-            Some(out) => out,
-            None => panic!("Out was not found"),
-        }
-    }
-
-    fn do_row(&mut self, row: &str) {
-        for instruction in row.chars() {
-            self.move_position(instruction);
-        }
-    }
-
-    fn move_position_part2(&mut self, instruction: char, keypad_values: &KeypadValues) {
+    fn move_position(&mut self, instruction: char, keypad_values: &KeypadValues) {
+        let max_index = keypad_values.get_square_size() - 1;
         match instruction {
             'U' => {
                 if self.y > 0 && keypad_values.get_position_value(self.x, self.y - 1) != " " {
@@ -70,7 +16,9 @@ impl KeypadPosition {
                 }
             }
             'D' => {
-                if self.y < 4 && keypad_values.get_position_value(self.x, self.y + 1) != " " {
+                if self.y < max_index as u32
+                    && keypad_values.get_position_value(self.x, self.y + 1) != " "
+                {
                     self.y += 1
                 }
             }
@@ -80,7 +28,9 @@ impl KeypadPosition {
                 }
             }
             'R' => {
-                if self.x < 4 && keypad_values.get_position_value(self.x + 1, self.y) != " " {
+                if self.x < max_index as u32
+                    && keypad_values.get_position_value(self.x + 1, self.y) != " "
+                {
                     self.x += 1
                 }
             }
@@ -88,9 +38,9 @@ impl KeypadPosition {
         }
     }
 
-    fn do_part2_row(&mut self, keypad_values: &KeypadValues, row: &str) {
+    fn do_row(&mut self, keypad_values: &KeypadValues, row: &str) {
         for instruction in row.chars() {
-            self.move_position_part2(instruction, keypad_values);
+            self.move_position(instruction, keypad_values);
         }
     }
 }
@@ -119,15 +69,22 @@ impl KeypadValues {
 
         char.to_string()
     }
+
+    fn get_square_size(&self) -> usize {
+        self.values.lines().count()
+    }
 }
 
 pub fn part_one(input: &str) -> Option<String> {
-    let mut keypad_position = KeypadPosition { x: 1, y: 1 };
     let mut output: String = String::new();
+    let values = KeypadValues {
+        values: "123\n456\n789\n".to_string(),
+    };
+    let mut keypad_position = KeypadPosition { x: 1, y: 1 };
 
     for row in input.lines() {
-        keypad_position.do_row(row);
-        output.push_str(keypad_position.get_value());
+        keypad_position.do_row(&values, row);
+        output.push_str(&values.get_position_value(keypad_position.x, keypad_position.y));
     }
 
     Some(output)
@@ -135,18 +92,14 @@ pub fn part_one(input: &str) -> Option<String> {
 
 pub fn part_two(input: &str) -> Option<String> {
     let mut output: String = String::new();
-    let raw_values = "  1  \n 234 \n56789\n ABC \n  D  \n";
-
     let values = KeypadValues {
-        values: raw_values.to_string(),
+        values: "  1  \n 234 \n56789\n ABC \n  D  \n".to_string(),
     };
-
     let mut keypad_position = KeypadPosition { x: 0, y: 2 };
 
     for row in input.lines() {
-        keypad_position.do_part2_row(&values, row);
-        let out_value = values.get_position_value(keypad_position.x, keypad_position.y);
-        output.push_str(&out_value);
+        keypad_position.do_row(&values, row);
+        output.push_str(&values.get_position_value(keypad_position.x, keypad_position.y));
     }
     Some(output)
 }
@@ -158,15 +111,27 @@ mod tests {
     #[test]
     fn test_do_row_first_line_example() {
         let mut keypad_position = KeypadPosition { x: 1, y: 1 };
-        keypad_position.do_row("ULL");
-        assert_eq!(keypad_position.get_value(), "1")
+        let values = KeypadValues {
+            values: "123\n456\n789\n".to_string(),
+        };
+        keypad_position.do_row(&values, "ULL");
+        assert_eq!(
+            values.get_position_value(keypad_position.x, keypad_position.y),
+            "1"
+        )
     }
 
     #[test]
     fn test_do_row_third_line_example() {
         let mut keypad_position = KeypadPosition { x: 2, y: 2 };
-        keypad_position.do_row("LURDL");
-        assert_eq!(keypad_position.get_value(), "8")
+        let values = KeypadValues {
+            values: "123\n456\n789\n".to_string(),
+        };
+        keypad_position.do_row(&values, "LURDL");
+        assert_eq!(
+            values.get_position_value(keypad_position.x, keypad_position.y),
+            "8"
+        )
     }
 
     #[test]
