@@ -61,6 +61,64 @@ impl KeypadPosition {
             self.move_position(instruction);
         }
     }
+
+    fn move_position_part2(&mut self, instruction: char, keypad_values: &KeypadValues) {
+        match instruction {
+            'U' => {
+                if self.y > 0 && keypad_values.get_position_value(self.x, self.y - 1) != " " {
+                    self.y -= 1
+                }
+            }
+            'D' => {
+                if self.y < 4 && keypad_values.get_position_value(self.x, self.y + 1) != " " {
+                    self.y += 1
+                }
+            }
+            'L' => {
+                if self.x > 0 && keypad_values.get_position_value(self.x - 1, self.y) != " " {
+                    self.x -= 1
+                }
+            }
+            'R' => {
+                if self.x < 4 && keypad_values.get_position_value(self.x + 1, self.y) != " " {
+                    self.x += 1
+                }
+            }
+            x => panic!("Unknown char was provided {}", x),
+        }
+    }
+
+    fn do_part2_row(&mut self, keypad_values: &KeypadValues, row: &str) {
+        for instruction in row.chars() {
+            self.move_position_part2(instruction, keypad_values);
+        }
+    }
+}
+
+struct KeypadValues {
+    values: String,
+}
+impl KeypadValues {
+    fn get_position_value(&self, x: u32, y: u32) -> String {
+        let lines: Vec<&str> = self.values.lines().collect();
+        let raw_row = lines.get(y as usize);
+
+        let row = match raw_row {
+            Some(i) => i,
+            None => panic!("Unknown row in keypad values {}", y),
+        };
+
+        let row_list = row.chars().collect::<Vec<char>>();
+
+        let raw_char = row_list.get(x as usize);
+
+        let char = match raw_char {
+            Some(i) => i,
+            None => panic!("Unknown char position in keypad values {}", x),
+        };
+
+        char.to_string()
+    }
 }
 
 pub fn part_one(input: &str) -> Option<String> {
@@ -75,8 +133,22 @@ pub fn part_one(input: &str) -> Option<String> {
     Some(output)
 }
 
-pub fn part_two(_input: &str) -> Option<String> {
-    None
+pub fn part_two(input: &str) -> Option<String> {
+    let mut output: String = String::new();
+    let raw_values = "  1  \n 234 \n56789\n ABC \n  D  \n";
+
+    let values = KeypadValues {
+        values: raw_values.to_string(),
+    };
+
+    let mut keypad_position = KeypadPosition { x: 0, y: 2 };
+
+    for row in input.lines() {
+        keypad_position.do_part2_row(&values, row);
+        let out_value = values.get_position_value(keypad_position.x, keypad_position.y);
+        output.push_str(&out_value);
+    }
+    Some(output)
 }
 
 #[cfg(test)]
@@ -106,6 +178,6 @@ mod tests {
     #[test]
     fn test_part_two() {
         let result = part_two(&advent_of_code::template::read_file("examples", DAY, None));
-        assert_eq!(result, None);
+        assert_eq!(result, Some(String::from("5DB3")));
     }
 }
